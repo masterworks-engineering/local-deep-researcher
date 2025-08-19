@@ -1,6 +1,6 @@
 import os
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 from typing import Any, Optional, Literal
 
 from langchain_core.runnables import RunnableConfig
@@ -58,6 +58,11 @@ class Configuration(BaseModel):
         default=False,
         title="Use Tool Calling",
         description="Use tool calling instead of JSON mode for structured output",
+    )
+    api_key: SecretStr = Field(
+        default=None,
+        title="api key for groq and openai",
+        description="pass api key if you want to use online model"
     )
 
     @classmethod

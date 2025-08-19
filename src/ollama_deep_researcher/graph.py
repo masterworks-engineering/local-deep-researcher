@@ -111,6 +111,7 @@ def get_llm(configurable: Configuration):
                 base_url=configurable.lmstudio_base_url,
                 model=configurable.local_llm,
                 temperature=0,
+                api_key=configurable.api_key
             )
         else:
             return ChatLMStudio(
@@ -118,6 +119,8 @@ def get_llm(configurable: Configuration):
                 model=configurable.local_llm,
                 temperature=0,
                 format="json",
+                api_key=configurable.api_key
+
             )
     else:  # Default to Ollama
         if configurable.use_tool_calling:
@@ -125,6 +128,8 @@ def get_llm(configurable: Configuration):
                 base_url=configurable.ollama_base_url,
                 model=configurable.local_llm,
                 temperature=0,
+                api_key=configurable.api_key
+
             )
         else:
             return ChatOllama(
@@ -132,6 +137,8 @@ def get_llm(configurable: Configuration):
                 model=configurable.local_llm,
                 temperature=0,
                 format="json",
+                api_key=configurable.api_key
+
             )
 
 # Nodes
@@ -305,12 +312,16 @@ def summarize_sources(state: SummaryState, config: RunnableConfig):
             base_url=configurable.lmstudio_base_url,
             model=configurable.local_llm,
             temperature=0,
+            api_key=configurable.api_key
+
         )
     else:  # Default to Ollama
         llm = ChatOllama(
             base_url=configurable.ollama_base_url,
             model=configurable.local_llm,
             temperature=0,
+            api_key=configurable.api_key
+
         )
 
     result = llm.invoke(
