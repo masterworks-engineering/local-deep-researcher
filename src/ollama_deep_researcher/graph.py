@@ -1,45 +1,50 @@
 import json
 
-from pydantic import BaseModel, Field
-from typing_extensions import Literal
-
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from langchain_ollama import ChatOllama
-from langgraph.graph import START, END, StateGraph
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, Field
+from typing_extensions import Literal
 
-from ollama_deep_researcher.configuration import Configuration, SearchAPI
-from ollama_deep_researcher.utils import (
-    deduplicate_and_format_sources,
-    tavily_search,
-    format_sources,
-    perplexity_search,
-    duckduckgo_search,
-    searxng_search,
-    strip_thinking_tokens,
-    get_config_value,
+from app.backend.local_deep_researcher.src.ollama_deep_researcher.configuration import (
+    Configuration,
+    SearchAPI,
 )
-from ollama_deep_researcher.state import (
+from app.backend.local_deep_researcher.src.ollama_deep_researcher.lmstudio import (
+    ChatLMStudio,
+)
+from app.backend.local_deep_researcher.src.ollama_deep_researcher.prompts import (
+    get_current_date,
+    json_mode_query_instructions,
+    json_mode_reflection_instructions,
+    query_writer_instructions,
+    reflection_instructions,
+    summarizer_instructions,
+    tool_calling_query_instructions,
+    tool_calling_reflection_instructions,
+)
+from app.backend.local_deep_researcher.src.ollama_deep_researcher.state import (
     SummaryState,
     SummaryStateInput,
     SummaryStateOutput,
 )
-from ollama_deep_researcher.prompts import (
-    query_writer_instructions,
-    summarizer_instructions,
-    reflection_instructions,
-    get_current_date,
-    json_mode_query_instructions,
-    tool_calling_query_instructions,
-    json_mode_reflection_instructions,
-    tool_calling_reflection_instructions,
+from app.backend.local_deep_researcher.src.ollama_deep_researcher.utils import (
+    deduplicate_and_format_sources,
+    duckduckgo_search,
+    format_sources,
+    get_config_value,
+    perplexity_search,
+    searxng_search,
+    strip_thinking_tokens,
+    tavily_search,
 )
-from ollama_deep_researcher.lmstudio import ChatLMStudio
 
 # Constants
 MAX_TOKENS_PER_SOURCE = 1000
 CHARS_PER_TOKEN = 4
+
 
 def generate_search_query_with_structured_output(
     configurable: Configuration,
@@ -50,7 +55,7 @@ def generate_search_query_with_structured_output(
     json_query_field: str,
 ):
     """Helper function to generate search queries using either tool calling or JSON mode.
-    
+
     Args:
         configurable: Configuration object
         messages: List of messages to send to LLM
@@ -58,7 +63,7 @@ def generate_search_query_with_structured_output(
         fallback_query: Fallback search query if extraction fails
         tool_query_field: Field name in tool args containing the query
         json_query_field: Field name in JSON response containing the query
-        
+
     Returns:
         Dictionary with "search_query" key
     """
@@ -68,14 +73,14 @@ def generate_search_query_with_structured_output(
 
         if not result.tool_calls:
             return {"search_query": fallback_query}
-        
+
         try:
             tool_data = result.tool_calls[0]["args"]
             search_query = tool_data.get(tool_query_field)
             return {"search_query": search_query}
         except (IndexError, KeyError):
             return {"search_query": fallback_query}
-    
+
     else:
         # Use JSON mode
         llm = get_llm(configurable)
@@ -94,6 +99,7 @@ def generate_search_query_with_structured_output(
                 content = strip_thinking_tokens(content)
             return {"search_query": fallback_query}
 
+
 def get_llm(configurable: Configuration):
     """Helper function to initialize LLM based on configuration.
 
@@ -111,7 +117,7 @@ def get_llm(configurable: Configuration):
                 base_url=configurable.lmstudio_base_url,
                 model=configurable.local_llm,
                 temperature=0,
-                api_key=configurable.api_key
+                api_key=configurable.api_key,
             )
         else:
             return ChatLMStudio(
@@ -119,8 +125,7 @@ def get_llm(configurable: Configuration):
                 model=configurable.local_llm,
                 temperature=0,
                 format="json",
-                api_key=configurable.api_key
-
+                api_key=configurable.api_key,
             )
     else:  # Default to Ollama
         if configurable.use_tool_calling:
@@ -128,8 +133,7 @@ def get_llm(configurable: Configuration):
                 base_url=configurable.ollama_base_url,
                 model=configurable.local_llm,
                 temperature=0,
-                api_key=configurable.api_key
-
+                api_key=configurable.api_key,
             )
         else:
             return ChatOllama(
@@ -137,9 +141,9 @@ def get_llm(configurable: Configuration):
                 model=configurable.local_llm,
                 temperature=0,
                 format="json",
-                api_key=configurable.api_key
-
+                api_key=configurable.api_key,
             )
+
 
 # Nodes
 def generate_query(state: SummaryState, config: RunnableConfig):
@@ -178,8 +182,10 @@ def generate_query(state: SummaryState, config: RunnableConfig):
 
     messages = [
         SystemMessage(
-            content=formatted_prompt + (
-                tool_calling_query_instructions if configurable.use_tool_calling 
+            content=formatted_prompt
+            + (
+                tool_calling_query_instructions
+                if configurable.use_tool_calling
                 else json_mode_query_instructions
             )
         ),
@@ -312,16 +318,14 @@ def summarize_sources(state: SummaryState, config: RunnableConfig):
             base_url=configurable.lmstudio_base_url,
             model=configurable.local_llm,
             temperature=0,
-            api_key=configurable.api_key
-
+            api_key=configurable.api_key,
         )
     else:  # Default to Ollama
         llm = ChatOllama(
             base_url=configurable.ollama_base_url,
             model=configurable.local_llm,
             temperature=0,
-            api_key=configurable.api_key
-
+            api_key=configurable.api_key,
         )
 
     result = llm.invoke(
@@ -375,8 +379,10 @@ def reflect_on_summary(state: SummaryState, config: RunnableConfig):
 
     messages = [
         SystemMessage(
-            content=formatted_prompt + (
-                tool_calling_reflection_instructions if configurable.use_tool_calling 
+            content=formatted_prompt
+            + (
+                tool_calling_reflection_instructions
+                if configurable.use_tool_calling
                 else json_mode_reflection_instructions
             )
         ),
