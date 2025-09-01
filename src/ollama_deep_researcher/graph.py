@@ -401,7 +401,7 @@ def reflect_on_summary(state: SummaryState, config: RunnableConfig):
     )
 
 
-def finalize_summary(state: SummaryState):
+def finalize_summary(state: SummaryState, config: RunnableConfig):
     """LangGraph node that finalizes the research summary.
 
     Prepares the final output by deduplicating and formatting sources, then
@@ -429,9 +429,14 @@ def finalize_summary(state: SummaryState):
 
     # Join the deduplicated sources
     all_sources = "\n".join(unique_sources)
-    state.running_summary = (
-        f"## Summary\n{state.running_summary}\n\n ### Sources:\n{all_sources}"
-    )
+    configurable = Configuration.from_runnable_config(config)
+    if configurable.enable_search_references:
+        state.running_summary = (
+            f"{state.running_summary}\n\n ### Sources:\n{all_sources}"
+        )
+    else:
+        state.running_summary = f"{state.running_summary}"
+
     return {"running_summary": state.running_summary}
 
 

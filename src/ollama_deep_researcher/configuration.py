@@ -1,9 +1,9 @@
 import os
 from enum import Enum
-from pydantic import BaseModel, Field, SecretStr
-from typing import Any, Optional, Literal
+from typing import Any, Literal, Optional
 
 from langchain_core.runnables import RunnableConfig
+from pydantic import BaseModel, Field, SecretStr
 
 
 class SearchAPI(Enum):
@@ -62,7 +62,12 @@ class Configuration(BaseModel):
     api_key: SecretStr = Field(
         default=None,
         title="api key for groq and openai",
-        description="pass api key if you want to use online model"
+        description="pass api key if you want to use online model",
+    )
+    enable_search_references: bool = Field(
+        default=False,
+        title="Enable Search Refrences",
+        description="A flag to know if we need references for search or not.",
     )
 
     @classmethod
